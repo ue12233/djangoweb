@@ -1,0 +1,446 @@
+{% extends 'base.html' %}
+
+{% block title %}产品销售报表{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    .filter-form {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    .stock-low {
+        color: #dc3545;
+    }
+    .stock-medium {
+        color: #ffc107;
+    }
+    .stock-high {
+        color: #198754;
+    }
+    .product-table th {
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">产品销售报表</h1>
+            <p class="text-muted">分析产品销售表现和库存状况</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button type="button" class="btn btn-primary" id="exportBtn">
+                <i class="bi bi-download"></i> 导出报表
+            </button>
+        </div>
+    </div>
+
+    <!-- 日期筛选 -->
+    <div class="filter-form">
+        <form method="get" id="dateRangeForm" class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <label for="start_date" class="form-label">开始日期</label>
+                <input type="text" class="form-control" id="start_date" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-4">
+                <label for="end_date" class="form-label">结束日期</label>
+                <input type="text" class="form-control" id="end_date" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">应用</button>
+                <button type="button" class="btn btn-outline-secondary" id="resetDateBtn">重置</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 产品销售概览 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">产品销售概览</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="productSalesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 产品销售详情和库存状况 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">产品销售详情</h5>
+                    <div class="d-flex">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="productSearch" placeholder="搜索产品...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchBtn">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover product-table" id="productTable">
+                            <thead>
+                                <tr>
+                                    <th>产品名称</th>
+                                    <th>类别</th>
+                                    <th>销售数量</th>
+                                    <th>销售金额</th>
+                                    <th>平均售价</th>
+                                    <th>库存状态</th>
+                                    <th>库存数量</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in product_sales %}
+                                <tr>
+                                    <td>{{ product.product__name }}</td>
+                                    <td>{{ product.product__category__name }}</td>
+                                    <td>{{ product.total_quantity }}</td>
+                                    <td>¥{{ product.total_sales|floatformat:2 }}</td>
+                                    <td>¥{{ product.avg_price|floatformat:2 }}</td>
+                                    <td>
+                                        {% if product.product__stock <= 5 %}
+                                        <span class="badge bg-danger">库存不足</span>
+                                        {% elif product.product__stock <= 20 %}
+                                        <span class="badge bg-warning text-dark">库存偏低</span>
+                                        {% else %}
+                                        <span class="badge bg-success">库存充足</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="{% if product.product__stock <= 5 %}stock-low{% elif product.product__stock <= 20 %}stock-medium{% else %}stock-high{% endif %}">
+                                            {{ product.product__stock }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center">暂无销售数据</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分类销售分析 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">分类销售分布</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="categorySalesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">库存状况分布</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="stockStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 日期选择器初始化
+    flatpickr("#start_date", {
+        locale: "zh",
+        dateFormat: "Y-m-d",
+        maxDate: "today"
+    });
+    
+    flatpickr("#end_date", {
+        locale: "zh",
+        dateFormat: "Y-m-d",
+        maxDate: "today"
+    });
+    
+    // 重置日期按钮
+    document.getElementById('resetDateBtn').addEventListener('click', function() {
+        const today = new Date();
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        
+        document.getElementById('start_date').value = formatDate(thirtyDaysAgo);
+        document.getElementById('end_date').value = formatDate(today);
+        document.getElementById('dateRangeForm').submit();
+    });
+    
+    // 格式化日期为YYYY-MM-DD
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    
+    // 产品销售图表
+    const productCtx = document.getElementById('productSalesChart').getContext('2d');
+    const productLabels = [];
+    const productData = [];
+    
+    {% for product in top_products %}
+    productLabels.push('{{ product.product__name }}');
+    productData.push({{ product.total_sales }});
+    {% endfor %}
+    
+    const productSalesChart = new Chart(productCtx, {
+        type: 'bar',
+        data: {
+            labels: productLabels,
+            datasets: [{
+                label: '销售金额',
+                data: productData,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '¥' + value;
+                        }
+                    }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '销售额: ¥' + context.raw;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // 分类销售图表
+    const categoryCtx = document.getElementById('categorySalesChart').getContext('2d');
+    const categoryLabels = [];
+    const categoryData = [];
+    const categoryColors = [
+        'rgba(255, 99, 132, 0.7)',
+        'rgba(54, 162, 235, 0.7)',
+        'rgba(255, 205, 86, 0.7)',
+        'rgba(75, 192, 192, 0.7)',
+        'rgba(153, 102, 255, 0.7)',
+        'rgba(255, 159, 64, 0.7)',
+        'rgba(199, 199, 199, 0.7)',
+        'rgba(83, 102, 255, 0.7)',
+        'rgba(78, 205, 196, 0.7)',
+        'rgba(255, 99, 255, 0.7)'
+    ];
+    
+    {% for item in category_sales %}
+    categoryLabels.push('{{ item.product__category__name }}');
+    categoryData.push({{ item.total_sales }});
+    {% endfor %}
+    
+    const categorySalesChart = new Chart(categoryCtx, {
+        type: 'pie',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryData,
+                backgroundColor: categoryColors.slice(0, categoryLabels.length),
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ¥' + context.raw;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // 库存状况图表
+    const stockCtx = document.getElementById('stockStatusChart').getContext('2d');
+    let lowStock = 0;
+    let mediumStock = 0;
+    let highStock = 0;
+    
+    {% for product in product_sales %}
+    {% if product.product__stock <= 5 %}
+    lowStock++;
+    {% elif product.product__stock <= 20 %}
+    mediumStock++;
+    {% else %}
+    highStock++;
+    {% endif %}
+    {% endfor %}
+    
+    const stockStatusChart = new Chart(stockCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['库存不足 (≤5)', '库存偏低 (6-20)', '库存充足 (>20)'],
+            datasets: [{
+                data: [lowStock, mediumStock, highStock],
+                backgroundColor: [
+                    'rgba(220, 53, 69, 0.7)',
+                    'rgba(255, 193, 7, 0.7)',
+                    'rgba(25, 135, 84, 0.7)'
+                ],
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        }
+    });
+    
+    // 产品搜索功能
+    document.getElementById('searchBtn').addEventListener('click', searchProducts);
+    document.getElementById('productSearch').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchProducts();
+        }
+    });
+    
+    function searchProducts() {
+        const searchTerm = document.getElementById('productSearch').value.toLowerCase();
+        const table = document.getElementById('productTable');
+        const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+        
+        for (let i = 0; i < rows.length; i++) {
+            const productName = rows[i].getElementsByTagName('td')[0];
+            const category = rows[i].getElementsByTagName('td')[1];
+            
+            if (productName && category) {
+                const nameText = productName.textContent || productName.innerText;
+                const categoryText = category.textContent || category.innerText;
+                
+                if (nameText.toLowerCase().indexOf(searchTerm) > -1 || 
+                    categoryText.toLowerCase().indexOf(searchTerm) > -1) {
+                    rows[i].style.display = "";
+                } else {
+                    rows[i].style.display = "none";
+                }
+            }
+        }
+    }
+    
+    // 导出报表
+    document.getElementById('exportBtn').addEventListener('click', function() {
+        // 准备数据
+        const reportData = [
+            ['产品销售报表', ''],
+            ['日期范围', '{{ start_date|date:"Y-m-d" }} 至 {{ end_date|date:"Y-m-d" }}'],
+            [''],
+            ['产品销售详情', '', '', '', '', '', ''],
+            ['产品名称', '类别', '销售数量', '销售金额', '平均售价', '库存状态', '库存数量']
+        ];
+        
+        // 添加产品销售数据
+        {% for product in product_sales %}
+        let stockStatus = '';
+        {% if product.product__stock <= 5 %}
+        stockStatus = '库存不足';
+        {% elif product.product__stock <= 20 %}
+        stockStatus = '库存偏低';
+        {% else %}
+        stockStatus = '库存充足';
+        {% endif %}
+        
+        reportData.push([
+            '{{ product.product__name }}', 
+            '{{ product.product__category__name }}', 
+            {{ product.total_quantity }}, 
+            '¥{{ product.total_sales|floatformat:2 }}', 
+            '¥{{ product.avg_price|floatformat:2 }}', 
+            stockStatus, 
+            {{ product.product__stock }}
+        ]);
+        {% endfor %}
+        
+        reportData.push(['']);
+        reportData.push(['分类销售情况', '']);
+        reportData.push(['分类名称', '销售金额']);
+        
+        // 添加分类销售数据
+        {% for item in category_sales %}
+        reportData.push(['{{ item.product__category__name }}', '¥{{ item.total_sales|floatformat:2 }}']);
+        {% endfor %}
+        
+        reportData.push(['']);
+        reportData.push(['库存状况分布', '']);
+        reportData.push(['库存状态', '产品数量']);
+        reportData.push(['库存不足 (≤5)', lowStock]);
+        reportData.push(['库存偏低 (6-20)', mediumStock]);
+        reportData.push(['库存充足 (>20)', highStock]);
+        
+        // 创建工作簿
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(reportData);
+        
+        // 添加工作表到工作簿
+        XLSX.utils.book_append_sheet(wb, ws, '产品销售报表');
+        
+        // 导出Excel文件
+        XLSX.writeFile(wb, `产品销售报表_{{ start_date|date:"Ymd" }}_{{ end_date|date:"Ymd" }}.xlsx`);
+    });
+});
+</script>
+{% endblock %} 

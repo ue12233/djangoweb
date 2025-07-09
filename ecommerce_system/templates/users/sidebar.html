@@ -1,0 +1,14 @@
+<div class="list-group">
+    <a href="{% url 'users:profile' %}" class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+        个人资料
+    </a>
+    <a href="{% url 'users:address_list' %}" class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'address_list' %}active{% endif %}">
+        收货地址
+    </a>
+    <a href="{% url 'products:order_list' %}" class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'order_list' %}active{% endif %}">
+        我的订单
+    </a>
+    <a href="{% url 'users:password_change' %}" class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'password_change' %}active{% endif %}">
+        修改密码
+    </a>
+</div> 

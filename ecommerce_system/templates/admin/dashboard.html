@@ -1,0 +1,203 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}管理后台 - 仪表盘{% endblock %}
+
+{% block content %}
+<!-- 仪表盘内容 -->
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <h1>管理后台仪表盘</h1>
+            <p class="text-muted">欢迎使用智能电商系统管理后台</p>
+        </div>
+    </div>
+    
+    <!-- 统计卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">总订单数</h5>
+                    <h2 class="card-text">{{ total_orders }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">总销售额</h5>
+                    <h2 class="card-text">¥{{ total_sales }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">用户数</h5>
+                    <h2 class="card-text">{{ total_users }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">产品数</h5>
+                    <h2 class="card-text">{{ total_products }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 图表 -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">销售趋势</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="salesChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">订单状态分布</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="orderStatusChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近活动 -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">最新订单</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group">
+                        {% for order in recent_orders %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>订单 #{{ order.id }}</strong>
+                                <div class="text-muted">{{ order.user.username }} - {{ order.created_at|date:"Y-m-d H:i" }}</div>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">¥{{ order.total_amount }}</span>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item">暂无订单</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">最新用户</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group">
+                        {% for user in recent_users %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ user.username }}</strong>
+                                <div class="text-muted">{{ user.email }}</div>
+                            </div>
+                            <span class="text-muted">{{ user.date_joined|date:"Y-m-d" }}</span>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item">暂无用户</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extrajs %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// 销售趋势图
+// 定义默认变量，防止JavaScript错误
+var salesDates = [];
+var salesData = [];
+
+// 如果后端传递了这些变量，则使用后端数据
+if (typeof window.salesDates !== 'undefined') {
+    salesDates = window.salesDates;
+}
+if (typeof window.salesData !== 'undefined') {
+    salesData = window.salesData;
+}
+
+// 如果存在图表元素，则创建图表
+if (document.getElementById('salesChart')) {
+    const salesCtx = document.getElementById('salesChart').getContext('2d');
+    const salesChart = new Chart(salesCtx, {
+        type: 'line',
+        data: {
+            labels: salesDates,
+            datasets: [{
+                label: '销售额',
+                data: salesData,
+                borderColor: 'rgb(75, 192, 192)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// 订单状态分布图
+// 定义默认变量，防止JavaScript错误
+var orderStatusLabels = [];
+var orderStatusData = [];
+
+// 如果后端传递了这些变量，则使用后端数据
+if (typeof window.orderStatusLabels !== 'undefined') {
+    orderStatusLabels = window.orderStatusLabels;
+}
+if (typeof window.orderStatusData !== 'undefined') {
+    orderStatusData = window.orderStatusData;
+}
+
+// 如果存在图表元素，则创建图表
+if (document.getElementById('orderStatusChart')) {
+    const statusCtx = document.getElementById('orderStatusChart').getContext('2d');
+    const statusChart = new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: orderStatusLabels,
+            datasets: [{
+                data: orderStatusData,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)',
+                    'rgba(153, 102, 255, 0.7)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+}
+</script>
+{% endblock %} 

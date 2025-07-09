@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑评价 - {{ review.product.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">编辑评价</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 商品信息 -->
+                    <div class="d-flex mb-4">
+                        {% if review.product.image %}
+                        <img src="{{ review.product.image.url }}" alt="{{ review.product.name }}" class="img-thumbnail" style="width: 100px;">
+                        {% else %}
+                        <div class="bg-light d-flex align-items-center justify-content-center img-thumbnail" style="width: 100px; height: 100px;">
+                            <i class="bi bi-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="ms-3">
+                            <h5 class="mb-1">{{ review.product.name }}</h5>
+                            <p class="text-muted mb-0">商品编号: {{ review.product.id }}</p>
+                        </div>
+                    </div>
+
+                    <!-- 评价表单 -->
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- 评分 -->
+                        <div class="mb-4">
+                            <label class="form-label">{{ form.rating.label }}</label>
+                            <div class="rating d-flex">
+                                {% for choice in form.rating %}
+                                <div class="form-check form-check-inline">
+                                    {{ choice.tag }}
+                                    <label class="form-check-label" for="{{ choice.id_for_label }}">
+                                        {{ choice.choice_value }}星
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% if form.rating.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.rating.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 评价内容 -->
+                        <div class="mb-4">
+                            <label for="{{ form.comment.id_for_label }}" class="form-label">评价内容</label>
+                            {{ form.comment }}
+                            {% if form.comment.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.comment.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 上传图片 -->
+                        <div class="mb-4">
+                            <label class="form-label">上传图片（最多5张）</label>
+                            {{ formset.management_form }}
+                            <div class="row" id="image-forms">
+                                {% for form in formset %}
+                                <div class="col-md-4 mb-3">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            {{ form.image }}
+                                            {% if form.image.errors %}
+                                            <div class="invalid-feedback d-block">
+                                                {{ form.image.errors }}
+                                            </div>
+                                            {% endif %}
+                                            {% if form.instance.image %}
+                                            <div class="mt-2">
+                                                <img src="{{ form.instance.image.url }}" alt="评价图片" class="img-thumbnail" style="max-width: 100%;">
+                                            </div>
+                                            {% endif %}
+                                            {{ form.DELETE }}
+                                            {% if form.instance.pk %}
+                                            <label class="form-check-label mt-2">
+                                                {{ form.DELETE.tag }} 删除图片
+                                            </label>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'products:product_detail' review.product.id %}" class="btn btn-outline-secondary">取消</a>
+                            <button type="submit" class="btn btn-primary">保存修改</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 图片预览功能
+    const imageInputs = document.querySelectorAll('input[type="file"]');
+    imageInputs.forEach(input => {
+        input.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.createElement('img');
+                    preview.src = e.target.result;
+                    preview.className = 'img-thumbnail mt-2';
+                    preview.style.maxWidth = '100%';
+                    
+                    const parent = input.parentElement;
+                    const existingPreview = parent.querySelector('img');
+                    if (existingPreview) {
+                        existingPreview.remove();
+                    }
+                    parent.appendChild(preview);
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    });
+});
+</script>
+{% endblock %} 

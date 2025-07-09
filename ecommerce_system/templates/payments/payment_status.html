@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}支付状态{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">支付状态</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert {% if payment.status == 'success' %}alert-success{% elif payment.status == 'pending' %}alert-warning{% else %}alert-danger{% endif %}">
+                        <h5>
+                            {% if payment.status == 'success' %}
+                                支付成功
+                            {% elif payment.status == 'pending' %}
+                                待支付
+                            {% elif payment.status == 'failed' %}
+                                支付失败
+                            {% elif payment.status == 'refunded' %}
+                                已退款
+                            {% elif payment.status == 'closed' %}
+                                已关闭
+                            {% else %}
+                                处理中
+                            {% endif %}
+                        </h5>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">支付详情</h5>
+                        </div>
+                        <div class="card-body">
+                            <table class="table">
+                                <tbody>
+                                    <tr>
+                                        <th>订单ID:</th>
+                                        <td>{{ payment.order_id }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>商户订单号:</th>
+                                        <td>{{ payment.out_trade_no }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>支付金额:</th>
+                                        <td>¥{{ payment.amount }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>支付方式:</th>
+                                        <td>
+                                            {% if payment.payment_method == 'alipay' %}
+                                                支付宝
+                                            {% elif payment.payment_method == 'wechat' %}
+                                                微信支付
+                                            {% else %}
+                                                {{ payment.payment_method }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>创建时间:</th>
+                                        <td>{{ payment.created_at }}</td>
+                                    </tr>
+                                    {% if payment.paid_at %}
+                                    <tr>
+                                        <th>支付时间:</th>
+                                        <td>{{ payment.paid_at }}</td>
+                                    </tr>
+                                    {% endif %}
+                                    {% if payment.trade_no %}
+                                    <tr>
+                                        <th>交易号:</th>
+                                        <td>{{ payment.trade_no }}</td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        {% if payment.status == 'success' %}
+                            <a href="{% url 'payments:payment_success' payment.order_id %}" class="btn btn-success">
+                                查看订单详情
+                            </a>
+                        {% elif payment.status == 'pending' %}
+                            <div class="alert alert-info">
+                                <p>如果您已完成支付，请稍等片刻，系统正在处理您的支付。</p>
+                                <p>页面将自动刷新检查支付状态。</p>
+                            </div>
+                        {% endif %}
+                        
+                        <a href="{% url 'orders:order_detail' payment.order_id %}" class="btn btn-primary ml-2">
+                            返回订单页面
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if payment.status == 'pending' %}
+<script>
+// 定期检查支付状态
+function checkPaymentStatus() {
+    fetch("{% url 'payments:check_payment_status' payment.id %}")
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                window.location.reload();
+            }
+        });
+}
+
+// 每5秒检查一次支付状态
+setInterval(checkPaymentStatus, 5000);
+</script>
+{% endif %}
+{% endblock %} 

@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}订单详情 #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>订单详情 <span class="text-muted">#{{ order.id }}</span></h2>
+        <a href="{% url 'products:order_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回订单列表
+        </a>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <!-- 订单商品 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">订单商品</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>商品</th>
+                                    <th>单价</th>
+                                    <th>数量</th>
+                                    <th>小计</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="img-thumbnail me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="bg-light d-flex align-items-center justify-content-center img-thumbnail me-3" style="width: 50px; height: 50px;">
+                                                <i class="bi bi-image text-muted"></i>
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">{{ item.product.name }}</h6>
+                                                <small class="text-muted">{{ item.product.category.name }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>¥{{ item.price|floatformat:2 }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>¥{{ item.total_price|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>总计:</strong></td>
+                                    <td><strong>¥{{ order.total_amount|floatformat:2 }}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- 订单信息 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">订单信息</h5>
+                </div>
+                <div class="card-body">
+                    <!-- 支付状态 -->
+                    {% if payment %}
+                    <div class="mb-3">
+                        <h6 class="text-muted">支付状态</h6>
+                        <span class="badge {% if payment.status == 'success' %}bg-success{% elif payment.status == 'pending' %}bg-warning{% elif payment.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %} fs-6">
+                            {{ payment_status }}
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <h6 class="text-muted">订单日期</h6>
+                        <p class="mb-0">{{ order.created_at|date:"Y-m-d H:i" }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-muted">订单号</h6>
+                        <p class="mb-0">#{{ order.id }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-muted">支付方式</h6>
+                        <p class="mb-0">支付宝</p>
+                    </div>
+                    
+                    <!-- 支付按钮 -->
+                    {% if order.status == 'pending' and not payment.is_paid %}
+                    <div class="mt-4">
+                        <a href="{% url 'payments:create_payment' order.id %}" 
+                           class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-credit-card me-2"></i>立即支付
+                        </a>
+                    </div>
+                    {% elif payment.status == 'success' %}
+                    <div class="mt-4">
+                        <button class="btn btn-success btn-lg w-100" disabled>
+                            <i class="bi bi-check-circle me-2"></i>已完成支付
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 配送信息 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">配送信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6 class="text-muted">收货地址</h6>
+                        <p class="mb-0">{{ order.shipping_address }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-muted">联系电话</h6>
+                        <p class="mb-0">{{ order.contact_phone }}</p>
+                    </div>
+                    {% if order.notes %}
+                    <div class="mb-0">
+                        <h6 class="text-muted">订单备注</h6>
+                        <p class="mb-0">{{ order.notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

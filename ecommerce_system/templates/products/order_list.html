@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}我的订单{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">我的订单</h1>
+
+    {% if orders %}
+    <div class="row">
+        {% for order in orders %}
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="card-title mb-0">订单号: {{ order.order_number }}</h5>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">下单时间: {{ order.created_at|date:"Y-m-d H:i" }}</small>
+                        <div class="mt-1">
+                            {% if order.status == 'pending' %}
+                                <span class="badge bg-warning">待支付</span>
+                            {% elif order.status == 'processing' %}
+                                <span class="badge bg-info">处理中</span>
+                            {% elif order.status == 'shipped' %}
+                                <span class="badge bg-primary">已发货</span>
+                            {% elif order.status == 'delivered' %}
+                                <span class="badge bg-success">已送达</span>
+                            {% elif order.status == 'cancelled' %}
+                                <span class="badge bg-danger">已取消</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 订单商品列表 -->
+                    <div class="mb-3">
+                        {% for item in order.items.all %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>{{ item.product.name }} x {{ item.quantity }}</span>
+                            <span>¥{{ item.total_price }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <hr>
+
+                    <!-- 订单总计 -->
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>总金额:</span>
+                        <span class="h5 mb-0">¥{{ order.total_amount }}</span>
+                    </div>
+
+                    <!-- 订单操作 -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{% url 'products:order_detail' order.id %}" class="btn btn-outline-primary btn-sm">
+                            查看详情
+                        </a>
+                        {% if order.status == 'pending' %}
+                        <button class="btn btn-outline-danger btn-sm cancel-order-btn" data-order-id="{{ order.id }}">
+                            取消订单
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 分页 -->
+    {% if is_paginated %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">上一页</a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">下一页</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="alert alert-info">
+        您还没有任何订单。去 <a href="{% url 'products:product_list' %}" class="alert-link">商品列表</a> 看看吧！
+    </div>
+    {% endif %}
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.cancel-order-btn').forEach(function(button) {
+        button.addEventListener('click', function() {
+            const orderId = this.dataset.orderId;
+    if (confirm('确定要取消这个订单吗？')) {
+        fetch(`/orders/${orderId}/cancel/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message || '取消订单失败');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('取消订单失败');
+        });
+    }
+        });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %} 

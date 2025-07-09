@@ -1,0 +1,494 @@
+{% extends 'base.html' %}
+
+{% block title %}客户分析报表{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    .filter-form {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    .customer-stats-card {
+        border-left: 4px solid var(--primary-color);
+    }
+    .table th {
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">客户分析报表</h1>
+            <p class="text-muted">分析客户购买行为和活跃度</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button type="button" class="btn btn-primary" id="exportBtn">
+                <i class="bi bi-download"></i> 导出报表
+            </button>
+        </div>
+    </div>
+
+    <!-- 日期筛选 -->
+    <div class="filter-form">
+        <form method="get" id="dateRangeForm" class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <label for="start_date" class="form-label">开始日期</label>
+                <input type="text" class="form-control" id="start_date" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-4">
+                <label for="end_date" class="form-label">结束日期</label>
+                <input type="text" class="form-control" id="end_date" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">应用</button>
+                <button type="button" class="btn btn-outline-secondary" id="resetDateBtn">重置</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 客户概览卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card customer-stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">活跃客户数</h6>
+                            <h3 class="mb-0">{{ active_users }}</h3>
+                        </div>
+                        <div class="icon-bg bg-primary bg-opacity-10 p-3 rounded-circle">
+                            <i class="bi bi-people text-primary" style="font-size: 24px;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card customer-stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">新注册用户</h6>
+                            <h3 class="mb-0">{{ new_users }}</h3>
+                        </div>
+                        <div class="icon-bg bg-success bg-opacity-10 p-3 rounded-circle">
+                            <i class="bi bi-person-plus text-success" style="font-size: 24px;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card customer-stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">平均订单数/客户</h6>
+                            <h3 class="mb-0">{{ avg_orders_per_customer|floatformat:1 }}</h3>
+                        </div>
+                        <div class="icon-bg bg-info bg-opacity-10 p-3 rounded-circle">
+                            <i class="bi bi-bag text-info" style="font-size: 24px;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card customer-stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">平均消费/客户</h6>
+                            <h3 class="mb-0">¥{{ avg_spending_per_customer|floatformat:2 }}</h3>
+                        </div>
+                        <div class="icon-bg bg-warning bg-opacity-10 p-3 rounded-circle">
+                            <i class="bi bi-cash-coin text-warning" style="font-size: 24px;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客户增长趋势和活跃度 -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">客户增长趋势</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="userGrowthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">客户活跃度分布</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="userActivityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客户消费排行 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">客户消费排行</h5>
+                    <div class="d-flex">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="customerSearch" placeholder="搜索客户...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchBtn">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="customerTable">
+                            <thead>
+                                <tr>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>注册日期</th>
+                                    <th>订单数量</th>
+                                    <th>总消费</th>
+                                    <th>平均订单金额</th>
+                                    <th>最近购买日期</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in top_customers %}
+                                <tr>
+                                    <td>{{ user.username }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>{{ user.date_joined|date:"Y-m-d" }}</td>
+                                    <td>{{ user.order_count }}</td>
+                                    <td>¥{{ user.total_spent|floatformat:2 }}</td>
+                                    <td>¥{{ user.avg_order|floatformat:2 }}</td>
+                                    <td>{{ user.last_order_date|date:"Y-m-d" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center">暂无客户数据</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 购买频率分析 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">购买频率分布</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="purchaseFrequencyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">消费金额分布</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="spendingDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 日期选择器初始化
+    flatpickr("#start_date", {
+        locale: "zh",
+        dateFormat: "Y-m-d",
+        maxDate: "today"
+    });
+    
+    flatpickr("#end_date", {
+        locale: "zh",
+        dateFormat: "Y-m-d",
+        maxDate: "today"
+    });
+    
+    // 重置日期按钮
+    document.getElementById('resetDateBtn').addEventListener('click', function() {
+        const today = new Date();
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        
+        document.getElementById('start_date').value = formatDate(thirtyDaysAgo);
+        document.getElementById('end_date').value = formatDate(today);
+        document.getElementById('dateRangeForm').submit();
+    });
+    
+    // 格式化日期为YYYY-MM-DD
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    
+    // 客户增长趋势图表
+    const growthCtx = document.getElementById('userGrowthChart').getContext('2d');
+    const growthChart = new Chart(growthCtx, {
+        type: 'line',
+        data: {
+            labels: {{ user_growth_labels|safe }},
+            datasets: [{
+                label: '新用户注册',
+                data: {{ user_growth_data|safe }},
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+    
+    // 客户活跃度分布图表
+    const activityCtx = document.getElementById('userActivityChart').getContext('2d');
+    const activityChart = new Chart(activityCtx, {
+        type: 'pie',
+        data: {
+            labels: ['高度活跃', '中度活跃', '低度活跃', '不活跃'],
+            datasets: [{
+                data: [
+                    {{ user_activity.high_active }}, 
+                    {{ user_activity.medium_active }}, 
+                    {{ user_activity.low_active }}, 
+                    {{ user_activity.inactive }}
+                ],
+                backgroundColor: [
+                    'rgba(25, 135, 84, 0.7)',
+                    'rgba(13, 110, 253, 0.7)',
+                    'rgba(255, 193, 7, 0.7)',
+                    'rgba(108, 117, 125, 0.7)'
+                ],
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.raw || 0;
+                            const total = context.dataset.data.reduce((acc, data) => acc + data, 0);
+                            const percentage = Math.round((value * 100) / total);
+                            return `${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // 购买频率分布图表
+    const frequencyCtx = document.getElementById('purchaseFrequencyChart').getContext('2d');
+    const frequencyChart = new Chart(frequencyCtx, {
+        type: 'bar',
+        data: {
+            labels: ['1次', '2-3次', '4-5次', '6-10次', '10次以上'],
+            datasets: [{
+                label: '客户数量',
+                data: [
+                    {{ purchase_frequency.once }},
+                    {{ purchase_frequency.two_to_three }},
+                    {{ purchase_frequency.four_to_five }},
+                    {{ purchase_frequency.six_to_ten }},
+                    {{ purchase_frequency.more_than_ten }}
+                ],
+                backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                borderColor: 'rgba(13, 110, 253, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+    
+    // 消费金额分布图表
+    const spendingCtx = document.getElementById('spendingDistributionChart').getContext('2d');
+    const spendingChart = new Chart(spendingCtx, {
+        type: 'bar',
+        data: {
+            labels: ['<¥100', '¥100-¥500', '¥500-¥1000', '¥1000-¥5000', '>¥5000'],
+            datasets: [{
+                label: '客户数量',
+                data: [
+                    {{ spending_distribution.less_than_100 }},
+                    {{ spending_distribution.between_100_500 }},
+                    {{ spending_distribution.between_500_1000 }},
+                    {{ spending_distribution.between_1000_5000 }},
+                    {{ spending_distribution.more_than_5000 }}
+                ],
+                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                borderColor: 'rgba(220, 53, 69, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+    
+    // 客户搜索功能
+    document.getElementById('searchBtn').addEventListener('click', searchCustomers);
+    document.getElementById('customerSearch').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchCustomers();
+        }
+    });
+    
+    function searchCustomers() {
+        const searchTerm = document.getElementById('customerSearch').value.toLowerCase();
+        const table = document.getElementById('customerTable');
+        const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+        
+        for (let i = 0; i < rows.length; i++) {
+            const username = rows[i].getElementsByTagName('td')[0];
+            const email = rows[i].getElementsByTagName('td')[1];
+            
+            if (username && email) {
+                const usernameText = username.textContent || username.innerText;
+                const emailText = email.textContent || email.innerText;
+                
+                if (usernameText.toLowerCase().indexOf(searchTerm) > -1 || 
+                    emailText.toLowerCase().indexOf(searchTerm) > -1) {
+                    rows[i].style.display = "";
+                } else {
+                    rows[i].style.display = "none";
+                }
+            }
+        }
+    }
+    
+    // 导出报表
+    document.getElementById('exportBtn').addEventListener('click', function() {
+        // 准备数据
+        const reportData = [
+            ['客户分析报表', ''],
+            ['日期范围', '{{ start_date|date:"Y-m-d" }} 至 {{ end_date|date:"Y-m-d" }}'],
+            [''],
+            ['客户概览', ''],
+            ['活跃客户数', {{ active_users }}],
+            ['新注册用户', {{ new_users }}],
+            ['平均订单数/客户', {{ avg_orders_per_customer|floatformat:1 }}],
+            ['平均消费/客户', '¥{{ avg_spending_per_customer|floatformat:2 }}'],
+            [''],
+            ['客户活跃度分布', ''],
+            ['高度活跃', {{ user_activity.high_active }}],
+            ['中度活跃', {{ user_activity.medium_active }}],
+            ['低度活跃', {{ user_activity.low_active }}],
+            ['不活跃', {{ user_activity.inactive }}],
+            [''],
+            ['客户消费排行', '', '', '', '', '', ''],
+            ['用户名', '邮箱', '注册日期', '订单数量', '总消费', '平均订单金额', '最近购买日期']
+        ];
+        
+        // 添加客户数据
+        {% for user in top_customers %}
+        reportData.push([
+            '{{ user.username }}',
+            '{{ user.email }}',
+            '{{ user.date_joined|date:"Y-m-d" }}',
+            {{ user.order_count }},
+            '¥{{ user.total_spent|floatformat:2 }}',
+            '¥{{ user.avg_order|floatformat:2 }}',
+            '{{ user.last_order_date|date:"Y-m-d" }}'
+        ]);
+        {% endfor %}
+        
+        // 创建工作簿
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(reportData);
+        
+        // 添加工作表到工作簿
+        XLSX.utils.book_append_sheet(wb, ws, '客户分析报表');
+        
+        // 导出Excel文件
+        XLSX.writeFile(wb, `客户分析报表_{{ start_date|date:"Ymd" }}_{{ end_date|date:"Ymd" }}.xlsx`);
+    });
+});
+</script>
+{% endblock %} 

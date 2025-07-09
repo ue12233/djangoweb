@@ -1,0 +1,79 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | 智能电商系统管理后台{% endblock %}
+
+{% block extrastyle %}
+<style>
+    :root {
+        --primary: #007bff;
+        --secondary: #6c757d;
+        --accent: #28a745;
+        --primary-fg: #fff;
+    }
+
+    #header {
+        background: var(--primary);
+        color: var(--primary-fg);
+    }
+
+    #branding h1 {
+        font-weight: 600;
+    }
+
+    .module h2, .module caption {
+        background: var(--primary);
+    }
+
+    div.breadcrumbs {
+        background: var(--secondary);
+    }
+
+    .button, input[type=submit], input[type=button], .submit-row input {
+        background: var(--primary);
+    }
+
+    .button:hover, input[type=submit]:hover, input[type=button]:hover {
+        background: var(--accent);
+    }
+
+    .button.default {
+        background: var(--accent);
+    }
+
+    .button.default:hover {
+        background: var(--primary);
+    }
+
+    .module {
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .module h2 {
+        border-radius: 8px 8px 0 0;
+    }
+
+    .submit-row {
+        border-radius: 0 0 8px 8px;
+    }
+
+    .object-tools a {
+        border-radius: 4px;
+    }
+
+    .object-tools a:hover {
+        background: var(--accent);
+    }
+</style>
+{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+    <a href="{% url 'admin:index' %}">
+        智能电商系统管理后台
+    </a>
+</h1>
+{% endblock %}
+
+{% block nav-global %}{% endblock %} 

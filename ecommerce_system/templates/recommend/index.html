@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}智能推荐系统 - 电商系统{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">智能推荐系统</h4>
+                </div>
+                <div class="card-body">
+                    <p class="lead">欢迎使用智能推荐系统，这里展示基于您的购物历史和兴趣为您推荐的商品。</p>
+                    <div class="d-flex gap-2">
+                        {% if request.user.is_superuser %}
+                        <a href="{% url 'recommend:dashboard' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-graph-up me-1"></i> 推荐仪表盘
+                        </a>
+                        <a href="{% url 'recommend:get_recommendations' %}" class="btn btn-outline-info">
+                            <i class="bi bi-code-slash me-1"></i> 推荐API
+                        </a>
+                        <a href="/" class="btn btn-outline-success">
+                            <i class="bi bi-house me-1"></i> 返回首页
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0">为您推荐</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="mb-0">个性化推荐商品</h5>
+                        <div id="recommendation-loading" class="spinner-border spinner-border-sm text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </div>
+                    
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" id="recommendation-container">
+                        <!-- 推荐内容将通过AJAX加载 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="card-title mb-0">推荐算法</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        <div class="list-group-item">
+                            <h5 class="mb-1">协同过滤</h5>
+                            <p class="mb-0">基于相似用户的行为推荐商品</p>
+                        </div>
+                        <div class="list-group-item">
+                            <h5 class="mb-1">基于内容</h5>
+                            <p class="mb-0">基于商品特征和用户偏好推荐</p>
+                        </div>
+                        <div class="list-group-item">
+                            <h5 class="mb-1">混合推荐</h5>
+                            <p class="mb-0">结合多种算法的混合推荐</p>
+                        </div>
+                        <div class="list-group-item">
+                            <h5 class="mb-1">热门推荐</h5>
+                            <p class="mb-0">基于商品热度的大众化推荐</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0">如何使用</h5>
+                </div>
+                <div class="card-body">
+                    <ol class="list-unstyled">
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <span class="badge bg-primary rounded-pill p-2">1</span>
+                                </div>
+                                <div>
+                                    <h6>浏览商品</h6>
+                                    <p class="text-muted">系统会记录您的浏览行为，了解您的偏好</p>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <span class="badge bg-primary rounded-pill p-2">2</span>
+                                </div>
+                                <div>
+                                    <h6>购买商品</h6>
+                                    <p class="text-muted">购买行为会更强烈地影响推荐结果</p>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <span class="badge bg-primary rounded-pill p-2">3</span>
+                                </div>
+                                <div>
+                                    <h6>评价商品</h6>
+                                    <p class="text-muted">您的评分将帮助系统更准确地推荐</p>
+                                </div>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 获取推荐商品
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/recommendations/')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('recommendation-container');
+            const recommendations = data.recommendations;
+            
+            if (recommendations && recommendations.length > 0) {
+                // 清空容器
+                container.innerHTML = '';
+                
+                // 添加推荐商品
+                recommendations.forEach(item => {
+                    const productHtml = `
+                        <div class="col">
+                            <div class="card h-100">
+                                ${item.image 
+                                    ? `<img src="${item.image}" class="card-img-top" alt="${item.name}" style="height: 200px; object-fit: cover;">` 
+                                    : `<div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                        <i class="bi bi-image fa-3x text-muted"></i>
+                                       </div>`
+                                }
+                                <div class="card-body">
+                                    <h5 class="card-title">${item.name}</h5>
+                                    <p class="card-text text-muted">${item.category}</p>
+                                    <p class="card-text"><small class="text-muted">${item.reason}</small></p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="h5 mb-0">¥${item.price.toFixed(2)}</span>
+                                        <span class="badge bg-info">推荐度: ${item.score.toFixed(1)}</span>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <a href="/products/detail/${item.id}/" class="btn btn-primary w-100" 
+                                       onclick="recordView(${item.id})">查看详情</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += productHtml;
+                });
+            } else {
+                // 显示默认内容
+                container.innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            暂无推荐商品数据，请继续浏览以获得个性化推荐。
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 隐藏加载动画
+            document.getElementById('recommendation-loading').style.display = 'none';
+        })
+        .catch(error => {
+            console.error('获取推荐失败:', error);
+            document.getElementById('recommendation-loading').style.display = 'none';
+            document.getElementById('recommendation-container').innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-danger">
+                        加载推荐商品失败，请刷新页面重试。
+                    </div>
+                </div>
+            `;
+        });
+});
+
+// 记录商品浏览行为
+function recordView(productId) {
+    fetch(`/api/record-view/${productId}/`)
+        .then(response => response.json())
+        .catch(error => console.error('记录浏览失败:', error));
+}
+</script>
+{% endblock %} 

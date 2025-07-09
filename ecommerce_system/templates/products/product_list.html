@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}商品列表{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0 fw-bold">商品列表</h1>
+            <p class="text-muted">发现最新、最热门的商品</p>
+        </div>
+        <div class="col-md-4 d-flex justify-content-md-end align-items-center">
+            {% if user.is_staff %}
+            <a href="{% url 'products:product_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>添加商品
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- 侧边栏过滤器 -->
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">筛选</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get">
+                        <!-- 搜索框 -->
+                        <div class="mb-4">
+                            <label for="search" class="form-label">搜索</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="search" name="search" 
+                                    value="{{ request.GET.search|default:'' }}" placeholder="输入关键词...">
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="bi bi-search"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 分类过滤 -->
+                        <div class="mb-4">
+                            <label class="form-label">分类</label>
+                            <div class="list-group">
+                                <a href="{% url 'products:product_list' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if not request.GET.category %}active{% endif %}">
+                                    全部分类
+                                    <span class="badge bg-primary rounded-pill">{{ products.paginator.count }}</span>
+                                </a>
+                                {% for category in categories %}
+                                <a href="{% url 'products:product_list' %}?category={{ category.id }}" 
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if request.GET.category == category.id|stringformat:'i' %}active{% endif %}">
+                                    {{ category.name }}
+                                    <span class="badge bg-primary rounded-pill">{{ category.products.count }}</span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- 排序选项 -->
+                        <div class="mb-3">
+                            <label for="sort" class="form-label">排序方式</label>
+                            <select class="form-select" id="sort" name="sort" onchange="this.form.submit()">
+                                <option value="newest" {% if request.GET.sort == 'newest' or not request.GET.sort %}selected{% endif %}>最新上架</option>
+                                <option value="price_asc" {% if request.GET.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+                                <option value="price_desc" {% if request.GET.sort == 'price_desc' %}selected{% endif %}>价格从高到低</option>
+                                <option value="name_asc" {% if request.GET.sort == 'name_asc' %}selected{% endif %}>名称 A-Z</option>
+                                <option value="name_desc" {% if request.GET.sort == 'name_desc' %}selected{% endif %}>名称 Z-A</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 商品列表 -->
+        <div class="col-lg-9">
+            {% if products %}
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                {% for product in products %}
+                <div class="col">
+                    <div class="card product-card h-100">
+                        {% if product.stock <= 5 and product.stock > 0 %}
+                        <div class="product-badge">
+                            <span class="badge bg-warning">库存紧张</span>
+                        </div>
+                        {% elif product.stock <= 0 %}
+                        <div class="product-badge">
+                            <span class="badge bg-danger">缺货</span>
+                        </div>
+                        {% endif %}
+                        
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                        {% else %}
+                        <div class="bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="bi bi-image text-secondary" style="font-size: 3rem;"></i>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="card-body">
+                            <h5 class="card-title mb-1">{{ product.name }}</h5>
+                            <p class="text-muted small mb-2">{{ product.category.name }}</p>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="h5 text-primary mb-0">¥{{ product.price }}</span>
+                                <div class="d-flex align-items-center">
+                                    <div class="text-warning me-1">
+                                        {% if product.average_rating > 0 %}
+                                        <i class="bi bi-star-fill"></i>
+                                        <span class="ms-1">{{ product.average_rating|floatformat:1 }}</span>
+                                        {% else %}
+                                        <i class="bi bi-star"></i>
+                                        <span class="ms-1">暂无评分</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text text-muted small mb-3">{{ product.description|truncatechars:60 }}</p>
+                        </div>
+                        
+                        <div class="card-footer bg-white border-top-0">
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'products:product_detail' product.pk %}" class="btn btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>查看详情
+                                </a>
+                                {% if product.stock > 0 %}
+                                    {% if user.is_authenticated %}
+                                    <button type="button" class="btn btn-primary add-to-cart-btn" data-product-id="{{ product.id }}">
+                                        <i class="bi bi-cart-plus me-1"></i>加入购物车
+                                    </button>
+                                    {% else %}
+                                    <a href="{% url 'users:login' %}?next={% url 'products:product_detail' product.id %}" class="btn btn-primary">
+                                        <i class="bi bi-cart-plus me-1"></i>加入购物车
+                                    </a>
+                                    {% endif %}
+                                {% else %}
+                                <button class="btn btn-secondary" disabled>
+                                    <i class="bi bi-x-circle me-1"></i>暂时缺货
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- 分页 -->
+            {% if products.paginator.num_pages > 1 %}
+            <nav class="mt-5" aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if products.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="First">
+                            <i class="bi bi-chevron-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ products.previous_page_number }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Previous">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in products.paginator.page_range %}
+                    {% if products.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if products.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ products.next_page_number }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Next">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ products.paginator.num_pages }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Last">
+                            <i class="bi bi-chevron-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            
+            {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-search" style="font-size: 3rem;"></i>
+                    <h3 class="mt-3">未找到商品</h3>
+                    <p class="text-muted">尝试使用其他关键词或浏览其他分类</p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-primary mt-2">
+                        <i class="bi bi-arrow-left me-1"></i>返回全部商品
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- 我们已经在base.html中引入了cart.js，这里不需要再添加JavaScript代码 -->
+{% endblock %} 

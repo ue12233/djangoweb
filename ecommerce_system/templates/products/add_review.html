@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}评价商品 - {{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">评价商品</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 商品信息 -->
+                    <div class="d-flex mb-4">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-thumbnail" style="width: 100px;">
+                        {% else %}
+                        <div class="bg-light d-flex align-items-center justify-content-center img-thumbnail" style="width: 100px; height: 100px;">
+                            <i class="bi bi-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="ms-3">
+                            <h5 class="mb-1">{{ product.name }}</h5>
+                            <p class="text-muted mb-0">商品编号: {{ product.id }}</p>
+                        </div>
+                    </div>
+
+                    <!-- 评价表单 -->
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- 评分 -->
+                        <div class="mb-4">
+                            <label class="form-label">{{ form.rating.label }}</label>
+                            <div class="rating d-flex align-items-center">
+                                {% for choice in form.rating %}
+                                <div class="form-check form-check-inline">
+                                    {{ choice.tag }}
+                                    <label class="form-check-label" for="{{ choice.id_for_label }}">
+                                        {% for i in "12345"|make_list %}
+                                            {% if forloop.counter <= choice.choice_value|add:"0" %}
+                                                <i class="bi bi-star-fill text-warning"></i>
+                                            {% else %}
+                                                <i class="bi bi-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% if form.rating.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.rating.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 评价内容 -->
+                        <div class="mb-4">
+                            <label for="{{ form.comment.id_for_label }}" class="form-label">评价内容</label>
+                            {{ form.comment }}
+                            {% if form.comment.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.comment.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 上传图片 -->
+                        <div class="mb-4">
+                            <label class="form-label">上传图片（最多5张）</label>
+                            {{ formset.management_form }}
+                            <div class="row" id="image-forms">
+                                {% for form in formset %}
+                                <div class="col-md-4 mb-3">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <div class="image-upload-container">
+                                                <div class="preview-container mb-2" style="min-height: 150px; display: flex; align-items: center; justify-content: center;">
+                                                    <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
+                                                </div>
+                                                <div class="custom-file">
+                                                    {{ form.image }}
+                                                    <label class="btn btn-outline-primary btn-sm w-100" for="{{ form.image.id_for_label }}">
+                                                        选择图片
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            {% if form.image.errors %}
+                                            <div class="invalid-feedback d-block mt-2">
+                                                {{ form.image.errors }}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'products:product_detail' product.id %}" class="btn btn-outline-secondary">取消</a>
+                            <button type="submit" class="btn btn-primary">提交评价</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 图片预览功能
+    const imageInputs = document.querySelectorAll('input[type="file"]');
+    imageInputs.forEach(input => {
+        // 隐藏原始文件输入
+        input.style.display = 'none';
+        
+        input.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // 找到预览容器
+                    const previewContainer = input.closest('.image-upload-container').querySelector('.preview-container');
+                    // 清空预览容器
+                    previewContainer.innerHTML = '';
+                    
+                    // 创建预览图片
+                    const preview = document.createElement('img');
+                    preview.src = e.target.result;
+                    preview.className = 'img-fluid';
+                    preview.style.maxHeight = '150px';
+                    preview.style.borderRadius = '4px';
+                    
+                    // 添加预览图片到容器
+                    previewContainer.appendChild(preview);
+                    
+                    // 更新按钮文本
+                    const label = input.nextElementSibling;
+                    label.textContent = '更换图片';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    });
+    
+    // 美化评分选择
+    const ratingInputs = document.querySelectorAll('input[name="rating"]');
+    ratingInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            // 移除所有选中样式
+            document.querySelectorAll('.form-check-label').forEach(label => {
+                label.classList.remove('active');
+            });
+            
+            // 添加选中样式
+            if (this.checked) {
+                const label = document.querySelector(`label[for="${this.id}"]`);
+                label.classList.add('active');
+            }
+        });
+    });
+});
+</script>
+<style>
+    .form-check-label.active i.bi-star-fill {
+        color: #FFD700 !important;
+    }
+    .form-check-label:hover {
+        cursor: pointer;
+    }
+    input[type="file"] {
+        display: none;
+    }
+</style>
+{% endblock %} 

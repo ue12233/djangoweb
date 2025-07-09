@@ -1,0 +1,369 @@
+{% extends 'base.html' %}
+
+{% block title %}购物车{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">我的购物车</h2>
+    
+    <!-- 调试信息 -->
+    {% if debug %}
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            调试信息
+        </div>
+        <div class="card-body">
+            <p>购物车ID: {{ cart.id }}</p>
+            <p>购物车项目数: {{ cart_items|length }}</p>
+            <p>购物车总价: ¥{{ total|floatformat:2 }}</p>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if cart_items %}
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>商品</th>
+                            <th>单价</th>
+                            <th>数量</th>
+                            <th>小计</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart_items %}
+                        <tr data-item-id="{{ item.id }}" data-price="{{ item.product.price }}" data-stock="{{ item.product.stock }}">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="img-thumbnail me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                                    {% else %}
+                                    <div class="bg-light d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                        <i class="bi bi-image text-muted"></i>
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0">{{ item.product.name }}</h6>
+                                        <small class="text-muted">{{ item.product.category.name }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>¥<span class="item-price">{{ item.product.price|floatformat:2 }}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="input-group input-group-sm" style="width: 120px;">
+                                        <button type="button" class="btn btn-outline-secondary quantity-btn" data-action="decrease">-</button>
+                                        <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-control text-center quantity-input">
+                                        <button type="button" class="btn btn-outline-secondary quantity-btn" data-action="increase">+</button>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>¥<span class="item-subtotal">{{ item.total_price|floatformat:2 }}</span></td>
+                            <td>
+                                <form action="{% url 'products:remove_from_cart' item.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger remove-item-btn">
+                                        <i class="bi bi-trash"></i> 删除
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>总计:</strong></td>
+                            <td><strong>¥<span id="cart-total">{{ total|floatformat:2 }}</span></strong></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+            <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> 继续购物
+            </a>
+            <a href="{% url 'products:checkout' %}" class="btn btn-primary">
+                去结算 <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-cart-x" style="font-size: 3rem;"></i>
+            <h4 class="mt-3">购物车为空</h4>
+            <p class="text-muted">您的购物车中没有任何商品</p>
+            <a href="{% url 'products:product_list' %}" class="btn btn-primary mt-3">
+                <i class="bi bi-shop"></i> 去购物
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 提示消息 Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="cart-toast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                购物车已更新
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 确保 CSRF 令牌存在
+        let csrfToken;
+        const csrfElement = document.querySelector('meta[name="csrf-token"]');
+        if (csrfElement) {
+            csrfToken = csrfElement.getAttribute('content');
+        } else {
+            // 尝试从cookie中获取
+            csrfToken = getCookie('csrftoken');
+        }
+        
+        // 如果没有找到CSRF令牌，显示警告
+        if (!csrfToken) {
+            console.warn('CSRF token not found, cart operations may fail');
+        }
+        
+        const cartToast = document.getElementById('cart-toast');
+        const bsToast = new bootstrap.Toast(cartToast, {
+            delay: 2000
+        });
+        
+        // 获取cookie的辅助函数
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // 更新小计和总计
+        function updateTotals() {
+            let total = 0;
+            document.querySelectorAll('tr[data-item-id]').forEach(row => {
+                const price = parseFloat(row.getAttribute('data-price'));
+                const quantity = parseInt(row.querySelector('.quantity-input').value);
+                const subtotal = price * quantity;
+                row.querySelector('.item-subtotal').textContent = subtotal.toFixed(2);
+                total += subtotal;
+            });
+            document.getElementById('cart-total').textContent = total.toFixed(2);
+        }
+        
+        // 更新导航栏购物车数量
+        function updateCartBadge(count) {
+            const cartBadges = document.querySelectorAll('.nav-link .badge');
+            if (count > 0) {
+                cartBadges.forEach(badge => {
+                    badge.textContent = count;
+                    badge.style.display = 'inline-block';
+                });
+            } else {
+                cartBadges.forEach(badge => {
+                    badge.style.display = 'none';
+                });
+            }
+        }
+        
+        // 更新购物车项目
+        function updateCartItem(itemId, quantity) {
+            fetch(`/products/cart/update/${itemId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: `quantity=${quantity}`,
+                credentials: 'same-origin'
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // 显示成功消息
+                    cartToast.classList.remove('bg-danger');
+                    cartToast.classList.add('bg-success');
+                    cartToast.querySelector('.toast-body').textContent = '购物车已更新';
+                    bsToast.show();
+                    
+                    // 如果返回了总项目数，更新导航栏购物车数量
+                    if (data.total_items !== undefined) {
+                        updateCartBadge(data.total_items);
+                    }
+                    
+                    // 如果项目被移除
+                    if (data.removed) {
+                        const row = document.querySelector(`tr[data-item-id="${itemId}"]`);
+                        if (row) {
+                            row.remove();
+                            updateTotals();
+                            
+                            // 如果购物车为空，刷新页面
+                            if (document.querySelectorAll('tr[data-item-id]').length === 0) {
+                                setTimeout(() => {
+                                    window.location.reload();
+                                }, 1000);
+                            }
+                        }
+                    }
+                } else {
+                    throw new Error(data.message || '更新购物车失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                cartToast.classList.remove('bg-success');
+                cartToast.classList.add('bg-danger');
+                cartToast.querySelector('.toast-body').textContent = '更新购物车失败，请稍后重试';
+                bsToast.show();
+            });
+        }
+        
+        // 删除购物车项目
+        function removeCartItem(itemId, row) {
+            fetch(`/products/cart/remove/${itemId}/`, {
+                method: 'POST',  // 改用POST方法
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                credentials: 'same-origin'
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // 移除行并更新总计
+                    row.remove();
+                    updateTotals();
+                    
+                    // 显示成功消息
+                    cartToast.classList.remove('bg-danger');
+                    cartToast.classList.add('bg-success');
+                    cartToast.querySelector('.toast-body').textContent = '商品已从购物车中移除';
+                    bsToast.show();
+                    
+                    // 更新导航栏购物车数量
+                    if (data.total_items !== undefined) {
+                        updateCartBadge(data.total_items);
+                    }
+                    
+                    // 如果购物车为空，刷新页面
+                    if (document.querySelectorAll('tr[data-item-id]').length === 0) {
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    }
+                } else {
+                    throw new Error(data.message || '删除商品失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                cartToast.classList.remove('bg-success');
+                cartToast.classList.add('bg-danger');
+                cartToast.querySelector('.toast-body').textContent = '删除商品失败，请稍后重试';
+                bsToast.show();
+            });
+        }
+        
+        // 数量输入框变化
+        document.querySelectorAll('.quantity-input').forEach(input => {
+            input.addEventListener('change', function() {
+                const row = this.closest('tr');
+                const itemId = row.getAttribute('data-item-id');
+                const maxStock = parseInt(row.getAttribute('data-stock'));
+                let quantity = parseInt(this.value);
+                
+                // 验证数量
+                if (isNaN(quantity) || quantity < 1) {
+                    quantity = 1;
+                    this.value = 1;
+                } else if (quantity > maxStock) {
+                    quantity = maxStock;
+                    this.value = maxStock;
+                }
+                
+                // 更新小计和总计
+                updateTotals();
+                
+                // 更新购物车
+                updateCartItem(itemId, quantity);
+            });
+        });
+        
+        // 数量增减按钮
+        document.querySelectorAll('.quantity-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const input = row.querySelector('.quantity-input');
+                const itemId = row.getAttribute('data-item-id');
+                const maxStock = parseInt(row.getAttribute('data-stock'));
+                let quantity = parseInt(input.value);
+                const action = this.dataset.action;
+                
+                if (action === 'increase' && quantity < maxStock) {
+                    quantity += 1;
+                } else if (action === 'decrease' && quantity > 1) {
+                    quantity -= 1;
+                } else {
+                    return; // 不做任何改变
+                }
+                
+                // 更新输入框
+                input.value = quantity;
+                
+                // 更新小计和总计
+                updateTotals();
+                
+                // 更新购物车
+                updateCartItem(itemId, quantity);
+            });
+        });
+        
+        // 删除按钮
+        document.querySelectorAll('.remove-item-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const itemId = row.getAttribute('data-item-id');
+                
+                if (confirm('确定要从购物车中移除此商品吗？')) {
+                    removeCartItem(itemId, row);
+                }
+            });
+        });
+    });
+</script>
+{% endblock %} 

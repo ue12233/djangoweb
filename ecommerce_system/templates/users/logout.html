@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}退出登录{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title mb-0">退出登录</h2>
+            </div>
+            <div class="card-body text-center">
+                <p class="lead">您已成功退出登录</p>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'users:login' %}" class="btn btn-primary">重新登录</a>
+                    <a href="{% url 'home' %}" class="btn btn-outline-secondary">返回首页</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}首页 - 电商系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- 轮播图 -->
+    <div id="mainCarousel" class="carousel slide mb-4" data-bs-ride="carousel">
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="0" class="active"></button>
+            <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="1"></button>
+            <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="2"></button>
+        </div>
+        <div class="carousel-inner">
+            <div class="carousel-item active">
+                <img src="https://via.placeholder.com/1200x400" class="d-block w-100" alt="促销活动1">
+                <div class="carousel-caption d-none d-md-block">
+                    <h5>新品上市</h5>
+                    <p>限时特惠，抢购从速</p>
+                </div>
+            </div>
+            <div class="carousel-item">
+                <img src="https://via.placeholder.com/1200x400" class="d-block w-100" alt="促销活动2">
+                <div class="carousel-caption d-none d-md-block">
+                    <h5>会员专享</h5>
+                    <p>会员独享优惠，更多惊喜等你发现</p>
+                </div>
+            </div>
+            <div class="carousel-item">
+                <img src="https://via.placeholder.com/1200x400" class="d-block w-100" alt="促销活动3">
+                <div class="carousel-caption d-none d-md-block">
+                    <h5>限时折扣</h5>
+                    <p>精选商品，折扣力度空前</p>
+                </div>
+            </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon"></span>
+            <span class="visually-hidden">上一个</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon"></span>
+            <span class="visually-hidden">下一个</span>
+        </button>
+    </div>
+
+    <!-- 商品分类 -->
+    <section class="mb-5">
+        <h2 class="mb-4">商品分类</h2>
+        <div class="row row-cols-2 row-cols-md-4 g-4">
+            {% for category in categories %}
+            <div class="col">
+                <a href="{% url 'products:category_products' category.id %}" class="text-decoration-none">
+                    <div class="card h-100 text-center">
+                        {% if category.image %}
+                        <img src="{{ category.image.url }}" class="card-img-top" alt="{{ category.name }}" style="height: 150px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                            <i class="fas fa-folder fa-3x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title text-dark">{{ category.name }}</h5>
+                            <p class="card-text text-muted">{{ category.product_set.count }}个商品</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 热门商品 -->
+    <section class="mb-5">
+        <h2 class="mb-4">热门商品</h2>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+            {% for product in hot_products %}
+            <div class="col">
+                <div class="card h-100">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text text-muted">{{ product.category.name }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="h5 mb-0">¥{{ product.price }}</span>
+                            <span class="badge bg-secondary">销量: {{ product.sales_count }}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{% url 'products:product_detail' product.id %}" class="btn btn-primary w-100">查看详情</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 最新上架 -->
+    <section class="mb-5">
+        <h2 class="mb-4">最新上架</h2>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+            {% for product in latest_products %}
+            <div class="col">
+                <div class="card h-100">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text text-muted">{{ product.category.name }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="h5 mb-0">¥{{ product.price }}</span>
+                            <span class="badge bg-secondary">库存: {{ product.stock }}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{% url 'products:product_detail' product.id %}" class="btn btn-primary w-100">查看详情</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 促销活动 -->
+    <section class="mb-5">
+        <h2 class="mb-4">促销活动</h2>
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">限时折扣</h5>
+                        <p class="card-text">精选商品，折扣力度空前，错过不再有！</p>
+                        <a href="#" class="btn btn-outline-primary">查看详情</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">会员专享</h5>
+                        <p class="card-text">会员独享优惠，更多惊喜等你发现！</p>
+                        <a href="#" class="btn btn-outline-primary">查看详情</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %} 

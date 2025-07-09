@@ -1,0 +1,488 @@
+{% extends 'base.html' %}
+
+{% block title %}智能电商系统 - 首页{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+        color: white;
+        border-radius: 16px;
+        padding: 4rem 2rem;
+        margin-bottom: 3rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 400px;
+        height: 100%;
+        background: url('https://img.icons8.com/fluency/96/shopping-cart.png') no-repeat;
+        background-position: right 50px center;
+        background-size: 300px;
+        opacity: 0.2;
+    }
+    
+    .hero-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 1rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+        opacity: 0.9;
+    }
+    
+    .category-card {
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .category-card:hover {
+        transform: translateY(-10px);
+    }
+    
+    .category-card img {
+        height: 160px;
+        object-fit: cover;
+    }
+    
+    .category-card .card-img-overlay {
+        background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    
+    .featured-product-card {
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+    }
+    
+    .featured-product-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    }
+    
+    .featured-product-card .card-img-top {
+        height: 220px;
+        object-fit: cover;
+    }
+    
+    .featured-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: var(--primary-color);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+        position: relative;
+        font-weight: 700;
+        margin-bottom: 2rem;
+        padding-bottom: 0.5rem;
+    }
+    
+    .section-title::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 50px;
+        height: 3px;
+        background: var(--primary-color);
+    }
+    
+    .ai-feature-card {
+        border: none;
+        border-radius: 12px;
+        padding: 2rem;
+        height: 100%;
+        background: linear-gradient(45deg, #f8f9fa, #ffffff);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+    }
+    
+    .ai-feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    
+    .ai-feature-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 英雄区域 -->
+<section class="hero-section">
+    <div class="row">
+        <div class="col-md-8">
+            <h1 class="hero-title">智能电商系统</h1>
+            <p class="hero-subtitle">结合AI技术的现代化电商平台，提供智能推荐和高效管理</p>
+            <a href="{% url 'products:product_list' %}" class="btn btn-light btn-lg">
+                <i class="bi bi-grid me-2"></i>浏览商品
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- 分类区域 -->
+<section class="mb-5">
+    <h2 class="section-title">商品分类</h2>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+        {% for category in categories %}
+        <div class="col">
+            <div class="card category-card">
+                {% if category.products.first.image %}
+                <img src="{{ category.products.first.image.url }}" class="card-img" alt="{{ category.name }}">
+                {% else %}
+                <div class="bg-light" style="height: 160px;"></div>
+                {% endif %}
+                <div class="card-img-overlay">
+                    <h5 class="card-title text-white mb-0">{{ category.name }}</h5>
+                    <p class="card-text text-white">{{ category.products.count }} 件商品</p>
+                </div>
+                <a href="{% url 'products:product_list' %}?category={{ category.id }}" class="stretched-link"></a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- 精选商品 -->
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="section-title mb-0">{% if use_smart_recommendations %}智能推荐商品{% else %}精选商品{% endif %}</h2>
+        <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary">
+            查看全部 <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="featured-products">
+        {% if use_smart_recommendations %}
+        <!-- 这里将通过API加载智能推荐的商品 -->
+        <div class="col-12 text-center py-5" id="loading-recommendations">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+            <p class="mt-2">正在加载推荐商品...</p>
+        </div>
+        {% else %}
+        {% for product in featured_products %}
+        <div class="col">
+            <div class="card featured-product-card h-100">
+                <span class="featured-badge">热销</span>
+                {% if product.image %}
+                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center" style="height: 220px;">
+                    <i class="bi bi-image text-secondary" style="font-size: 3rem;"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ product.name }}</h5>
+                    <p class="card-text text-muted">{{ product.description|truncatechars:100 }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="h5 text-primary mb-0">¥{{ product.price }}</span>
+                        <div class="d-flex align-items-center">
+                            <div class="text-warning me-2">
+                                <i class="bi bi-star-fill"></i>
+                                <span>{{ product.average_rating|floatformat:1 }}</span>
+                            </div>
+                            <span class="badge bg-secondary">销量: {{ product.sales_count }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white d-flex justify-content-between">
+                    <a href="{% url 'products:product_detail' product.id %}" class="btn btn-outline-primary">
+                        <i class="bi bi-info-circle me-1"></i>查看详情
+                    </a>
+                    {% if user.is_authenticated %}
+                    <button class="btn btn-primary add-to-cart-btn" data-product-id="{{ product.id }}">
+                        <i class="bi bi-cart-plus me-1"></i>加入购物车
+                    </button>
+                    {% else %}
+                    <a href="{% url 'users:login' %}?next={% url 'products:product_detail' product.id %}" class="btn btn-primary">
+                        <i class="bi bi-cart-plus me-1"></i>加入购物车
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+</section>
+
+<!-- AI功能介绍 -->
+<section class="mb-5">
+    <h2 class="section-title">智能AI功能</h2>
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        <div class="col">
+            <div class="ai-feature-card">
+                <div class="ai-feature-icon">
+                    <i class="bi bi-camera"></i>
+                </div>
+                <h3>智能图像识别</h3>
+                <p class="text-muted">基于深度学习的卷积神经网络(CNN)技术，自动识别和分类商品图片，提高商品管理效率。</p>
+                <ul class="list-unstyled">
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>支持ResNet50、VGG16等多种模型</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>自动提取图像特征</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>准确率高达95%以上</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col">
+            <div class="ai-feature-card">
+                <div class="ai-feature-icon">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <h3>销量智能预测</h3>
+                <p class="text-muted">结合时间序列分析和深度学习技术，预测未来商品销量趋势，为库存管理和营销决策提供支持。</p>
+                <ul class="list-unstyled">
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>支持LSTM、GRU等循环神经网络</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>考虑季节性和趋势因素</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>可视化预测结果</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 如果启用了智能推荐，加载推荐商品
+    {% if use_smart_recommendations %}
+    loadRecommendations();
+    {% endif %}
+
+    // 获取所有添加到购物车按钮
+    bindAddToCartButtons();
+    
+    // 显示提示信息
+    function showToast(title, message, type) {
+        // 创建toast元素
+        const toastContainer = document.getElementById('toast-container') || createToastContainer();
+        const toastId = 'toast-' + Date.now();
+        
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type} border-0`;
+        toast.setAttribute('id', toastId);
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    <strong>${title}:</strong> ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+        
+        toastContainer.appendChild(toast);
+        
+        // 初始化并显示toast
+        const bsToast = new bootstrap.Toast(toast, {
+            autohide: true,
+            delay: 3000
+        });
+        bsToast.show();
+        
+        // 移除toast
+        toast.addEventListener('hidden.bs.toast', function() {
+            toast.remove();
+        });
+    }
+    
+    // 创建toast容器
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        container.style.zIndex = '1050';
+        document.body.appendChild(container);
+        return container;
+    }
+    
+    // 绑定添加到购物车按钮事件
+    function bindAddToCartButtons() {
+        const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+        
+        // 为每个按钮添加点击事件
+        addToCartButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const productId = this.getAttribute('data-product-id');
+                const button = this;
+                
+                // 禁用按钮，防止重复点击
+                button.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 添加中...';
+                
+                // 创建CSRF令牌
+                const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                
+                // 发送AJAX请求
+                fetch(`/products/cart/add/${productId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // 更新购物车计数
+                        const cartCounter = document.getElementById('cartCounter');
+                        if (cartCounter) {
+                            cartCounter.textContent = data.total_items;
+                        }
+                        
+                        // 显示成功消息
+                        showToast('成功', data.message, 'success');
+                        
+                        // 恢复按钮状态
+                        button.disabled = false;
+                        button.innerHTML = '<i class="bi bi-cart-plus me-1"></i>加入购物车';
+                        
+                        // 添加动画效果
+                        button.classList.add('btn-success');
+                        setTimeout(() => {
+                            button.classList.remove('btn-success');
+                            button.classList.add('btn-primary');
+                        }, 1000);
+                    } else {
+                        // 显示错误消息
+                        showToast('错误', data.message || '添加失败', 'danger');
+                        
+                        // 恢复按钮状态
+                        button.disabled = false;
+                        button.innerHTML = '<i class="bi bi-cart-plus me-1"></i>加入购物车';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('错误', '添加失败，请稍后重试', 'danger');
+                    
+                    // 恢复按钮状态
+                    button.disabled = false;
+                    button.innerHTML = '<i class="bi bi-cart-plus me-1"></i>加入购物车';
+                });
+            });
+        });
+    }
+    
+    // 加载推荐商品
+    function loadRecommendations() {
+        fetch('/recommend/api/home-recommendations/?limit=6')
+            .then(response => response.json())
+            .then(data => {
+                // 隐藏加载提示
+                document.getElementById('loading-recommendations').style.display = 'none';
+                
+                // 渲染推荐商品
+                if(data.recommendations && data.recommendations.length > 0) {
+                    const productsContainer = document.getElementById('featured-products');
+                    let productsHtml = '';
+                    
+                    data.recommendations.forEach(item => {
+                        const product = item;
+                        let badge = '';
+                        
+                        if(item.reason && item.reason.includes('您的浏览历史')) {
+                            badge = '<span class="featured-badge bg-primary">个性推荐</span>';
+                        } else if(item.reason && item.reason.includes('您喜欢的')) {
+                            badge = '<span class="featured-badge bg-success">兴趣推荐</span>';
+                        } else {
+                            badge = '<span class="featured-badge">热销</span>';
+                        }
+                        
+                        const imageHtml = product.image ? 
+                            `<img src="${product.image}" class="card-img-top" alt="${product.name}">` : 
+                            '<div class="bg-light d-flex align-items-center justify-content-center" style="height: 220px;">' + 
+                            '<i class="bi bi-image text-secondary" style="font-size: 3rem;"></i>' + 
+                            '</div>';
+                             
+                        productsHtml += `
+                            <div class="col">
+                                <div class="card featured-product-card h-100">
+                                    ${badge}
+                                    ${imageHtml}
+                                    <div class="card-body">
+                                        <h5 class="card-title">${product.name}</h5>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="h5 text-primary mb-0">¥${product.price}</span>
+                                            <div class="d-flex align-items-center">
+                                                <div class="text-warning me-2">
+                                                    <i class="bi bi-star-fill"></i>
+                                                    <span>${product.average_rating.toFixed(1)}</span>
+                                                </div>
+                                                <span class="badge bg-secondary">销量: ${product.sales_count}</span>
+                                            </div>
+                                        </div>
+                                        <p class="card-text mt-2"><small class="text-muted">${item.reason}</small></p>
+                                    </div>
+                                    <div class="card-footer bg-white d-flex justify-content-between">
+                                        <a href="/products/${product.id}/" class="btn btn-outline-primary">
+                                            <i class="bi bi-info-circle me-1"></i>查看详情
+                                        </a>
+                                        <button class="btn btn-primary add-to-cart-btn" data-product-id="${product.id}">
+                                            <i class="bi bi-cart-plus me-1"></i>加入购物车
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    productsContainer.innerHTML = productsHtml;
+                    
+                    // 重新绑定添加到购物车按钮事件
+                    bindAddToCartButtons();
+                } else {
+                    document.getElementById('featured-products').innerHTML = 
+                        '<div class="col-12 text-center py-5"><p>暂无推荐商品</p></div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading recommendations:', error);
+                document.getElementById('loading-recommendations').style.display = 'none';
+                document.getElementById('featured-products').innerHTML = 
+                    '<div class="col-12 text-center py-5"><p>加载推荐商品失败，请刷新页面重试</p></div>';
+            });
+    }
+});
+</script>
+{% endblock %} 

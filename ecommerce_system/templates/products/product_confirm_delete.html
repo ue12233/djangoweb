@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}删除产品{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title mb-0">确认删除</h2>
+                </div>
+                <div class="card-body">
+                    <p class="mb-4">您确定要删除产品 "{{ product.name }}" 吗？此操作不可撤销。</p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> 确认删除
+                            </button>
+                            <a href="{% url 'products:product_detail' product.id %}" class="btn btn-outline-secondary">
+                                取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}结算{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">结算</h1>
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- 订单表单 -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="post" id="orderForm">
+                        {% csrf_token %}
+                        
+                        {% if form.address_id.field.queryset.exists %}
+                        <div class="mb-3">
+                            <label for="{{ form.address_id.id_for_label }}" class="form-label">选择收货地址</label>
+                            {{ form.address_id }}
+                            <div class="d-flex justify-content-end">
+                                <a href="{% url 'users:address_create' %}" class="btn btn-sm btn-outline-primary">添加新地址</a>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="mb-3">
+                            <div class="alert alert-warning">
+                                您还没有保存的地址，<a href="{% url 'users:address_create' %}">点击这里添加地址</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.shipping_address.id_for_label }}" class="form-label">收货地址</label>
+                            {{ form.shipping_address }}
+                            {% if form.shipping_address.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.shipping_address.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.contact_phone.id_for_label }}" class="form-label">联系电话</label>
+                            {{ form.contact_phone }}
+                            {% if form.contact_phone.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.contact_phone.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">订单备注</label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.notes.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">提交订单</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 订单摘要 -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">订单摘要</h5>
+                    
+                    <!-- 商品列表 -->
+                    <div class="mb-3">
+                        {% for item in cart.items.all %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>{{ item.product.name }} x {{ item.quantity }}</span>
+                            <span>¥{{ item.total_price }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <hr>
+
+                    <!-- 总计 -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>商品总数:</span>
+                        <span>{{ cart.total_items }} 件</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>总金额:</span>
+                        <span class="h5 mb-0">¥{{ cart.total_price }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.getElementById('orderForm').addEventListener('submit', function(e) {
+    if (!confirm('确认提交订单？')) {
+        e.preventDefault();
+    }
+});
+
+// 地址选择变化时自动填充地址和电话
+document.addEventListener('DOMContentLoaded', function() {
+    const addressSelect = document.getElementById('{{ form.address_id.id_for_label }}');
+    if (addressSelect) {
+        addressSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            if (selectedOption.value) {
+                fetch(`/users/addresses/${selectedOption.value}/json/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('{{ form.shipping_address.id_for_label }}').value = data.full_address;
+                        document.getElementById('{{ form.contact_phone.id_for_label }}').value = data.phone_number;
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        });
+        
+        // 初始触发一次变更事件，填充默认选中的地址
+        if (addressSelect.value) {
+            const event = new Event('change');
+            addressSelect.dispatchEvent(event);
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %} 

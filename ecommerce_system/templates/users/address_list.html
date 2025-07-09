@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}我的地址{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            {% include 'users/sidebar.html' %}
+        </div>
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">我的收货地址</h5>
+                    <a href="{% url 'users:address_create' %}" class="btn btn-primary btn-sm">添加新地址</a>
+                </div>
+                <div class="card-body">
+                    {% if addresses %}
+                        <div class="list-group">
+                            {% for address in addresses %}
+                                <div class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h5 class="mb-1">
+                                            {{ address.receiver_name }}
+                                            {% if address.is_default %}
+                                                <span class="badge bg-primary">默认</span>
+                                            {% endif %}
+                                        </h5>
+                                        <small>{{ address.phone_number }}</small>
+                                    </div>
+                                    <p class="mb-1">{{ address.full_address }}</p>
+                                    <div class="d-flex mt-2">
+                                        {% if not address.is_default %}
+                                            <form action="{% url 'users:set_default_address' address.id %}" method="post" class="me-2">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-outline-primary btn-sm">设为默认</button>
+                                            </form>
+                                        {% endif %}
+                                        <a href="{% url 'users:address_edit' address.id %}" class="btn btn-outline-secondary btn-sm me-2">编辑</a>
+                                        <a href="{% url 'users:address_delete' address.id %}" class="btn btn-outline-danger btn-sm">删除</a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted">您还没有添加收货地址</p>
+                            <a href="{% url 'users:address_create' %}" class="btn btn-primary">添加新地址</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

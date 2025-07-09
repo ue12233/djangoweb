@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}支付成功{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card border-0 shadow">
+        <div class="card-body text-center p-5">
+          <div class="mb-4">
+            <span class="display-1 text-success">
+              <i class="bi bi-check-circle-fill"></i>
+            </span>
+          </div>
+          
+          <h2 class="card-title mb-4">支付成功</h2>
+          
+          <div class="payment-details my-4 text-start">
+            <div class="row mb-2">
+              <div class="col-4 text-muted">订单号：</div>
+              <div class="col-8">#{{ order_id }}</div>
+            </div>
+            <div class="row mb-2">
+              <div class="col-4 text-muted">支付金额：</div>
+              <div class="col-8">¥{{ payment.amount }}</div>
+            </div>
+            <div class="row mb-2">
+              <div class="col-4 text-muted">支付时间：</div>
+              <div class="col-8">{{ payment.paid_at|date:"Y-m-d H:i:s" }}</div>
+            </div>
+            <div class="row mb-2">
+              <div class="col-4 text-muted">交易号：</div>
+              <div class="col-8">{{ payment.trade_no }}</div>
+            </div>
+          </div>
+          
+          <div class="mt-4">
+            <a href="{% url 'products:order_detail' order_id=order_id %}" class="btn btn-primary me-3">
+              查看订单详情
+            </a>
+            <a href="{% url 'products:order_list' %}" class="btn btn-outline-secondary">
+              返回订单列表
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 

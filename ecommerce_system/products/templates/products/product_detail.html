@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load product_extras %}
+
+{% block title %}{{ product.name }} - 商品详情{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- 产品图片 -->
+        <div class="col-md-6">
+            {% if product.image %}
+            <img src="{{ product.image.url }}" class="img-fluid rounded" alt="{{ product.name }}">
+            {% else %}
+            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 400px;">
+                <i class="fas fa-image fa-5x text-muted"></i>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 产品信息 -->
+        <div class="col-md-6">
+            <h1 class="mb-3">{{ product.name }}</h1>
+            <p class="text-muted mb-3">分类：{{ product.category.name }}</p>
+            
+            <div class="mb-4">
+                <h2 class="text-primary mb-3">¥{{ product.price }}</h2>
+                <div class="d-flex align-items-center mb-3">
+                    <span class="badge bg-secondary me-2">库存: {{ product.stock }}</span>
+                    <span class="badge bg-info">销量: {{ product.sales_count }}</span>
+                </div>
+                {% if user.is_authenticated %}
+                <form id="addToCartForm" action="{% url 'products:add_to_cart' product.id %}" method="post" class="d-flex align-items-center">
+                    {% csrf_token %}
+                    <div class="input-group me-3" style="width: 120px;">
+                        <button type="button" class="btn btn-outline-secondary quantity-btn" data-action="decrease">-</button>
+                        <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control text-center quantity-input">
+                        <button type="button" class="btn btn-outline-secondary quantity-btn" data-action="increase">+</button>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-cart-plus"></i> 加入购物车
+                    </button>
+                </form>
+                {% else %}
+                <div class="d-flex align-items-center">
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary">
+                        <i class="bi bi-cart-plus"></i> 登录后加入购物车
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">商品描述</h5>
+                    <p class="card-text">{{ product.description }}</p>
+                </div>
+            </div>
+
+            <!-- 评分和评论 -->
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">商品评价</h5>
+                    <div>
+                        <span class="me-3">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            {{ product.average_rating|floatformat:1 }}分
+                        </span>
+                        <span class="text-muted">{{ product.reviews.count }}条评价</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- 评分统计 -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="rating-stats">
+                                {% for i in "54321" %}
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="me-2">{{ i }}星</div>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        {% with count=rating_counts|get_item:i %}
+                                        <div class="progress-bar bg-warning" style="width: {% if total_reviews %}{{ count|div:total_reviews|mul:100 }}{% else %}0{% endif %}%"></div>
+                                        {% endwith %}
+                                    </div>
+                                    <div class="ms-2" style="width: 40px;">
+                                        {% with count=rating_counts|get_item:i %}
+                                        {% if total_reviews %}{{ count|div:total_reviews|mul:100|floatformat:0 }}%{% else %}0%{% endif %}
+                                        {% endwith %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-center">
+                                <div class="display-4 mb-2">{{ product.average_rating|floatformat:1 }}</div>
+                                <div class="rating mb-2">
+                                    {% with ''|center:product.average_rating as range %}
+                                    {% for _ in range %}
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                    {% endfor %}
+                                    {% endwith %}
+                                </div>
+                                <div class="text-muted">{{ product.reviews.count }}条评价</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 最新评价 -->
+                    <div class="latest-reviews">
+                        <h6 class="mb-3">最新评价</h6>
+                        {% for review in latest_reviews %}
+                        <div class="review-item border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rating">
+                                            {% with ''|center:review.rating as range %}
+                                            {% for _ in range %}
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                            {% endfor %}
+                                            {% endwith %}
+                                        </div>
+                                        <span class="ms-2">{{ review.user.username }}</span>
+                                        {% if review.is_verified_purchase %}
+                                        <span class="badge bg-success ms-2">已购买</span>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">{{ review.created_at|date:"Y-m-d H:i" }}</small>
+                                </div>
+                            </div>
+                            <p class="mt-2 mb-2">{{ review.comment|truncatechars:100 }}</p>
+                            {% if review.images.exists %}
+                            <div class="review-images">
+                                <div class="row g-2">
+                                    {% for image in review.images.all|slice:":3" %}
+                                    <div class="col-auto">
+                                        <img src="{{ image.image.url }}" alt="评价图片" class="img-thumbnail" style="width: 60px; height: 60px; object-fit: cover;">
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- 查看全部评价按钮 -->
+                    <div class="text-center">
+                        <a href="{% url 'products:product_reviews' product.id %}" class="btn btn-outline-primary">
+                            查看全部评价
+                        </a>
+                        {% if user.is_authenticated and not user_review %}
+                        <a href="{% url 'products:add_review' product.id %}" class="btn btn-primary ms-2">
+                            写评价
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if user.is_staff %}
+            <div class="btn-group mb-4">
+                <a href="{% url 'products:product_update' product.id %}" class="btn btn-outline-primary">
+                    <i class="fas fa-edit"></i> 编辑产品
+                </a>
+                <a href="{% url 'products:product_delete' product.id %}" class="btn btn-outline-danger">
+                    <i class="fas fa-trash"></i> 删除产品
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 相关产品 -->
+    {% if related_products %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">相关产品</h3>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                {% for related in related_products %}
+                <div class="col">
+                    <div class="card h-100">
+                        {% if related.image %}
+                        <img src="{{ related.image.url }}" class="card-img-top" alt="{{ related.name }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-image fa-3x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ related.name }}</h5>
+                            <p class="card-text text-muted">{{ related.category.name }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="h5 mb-0">¥{{ related.price }}</span>
+                                <span class="badge bg-secondary">库存: {{ related.stock }}</span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="{% url 'products:product_detail' related.id %}" class="btn btn-primary w-100">查看详情</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 数量增减按钮
+        const quantityBtns = document.querySelectorAll('.quantity-btn');
+        quantityBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const input = this.parentNode.querySelector('.quantity-input');
+                const currentValue = parseInt(input.value);
+                const action = this.dataset.action;
+                
+                if (action === 'increase') {
+                    const maxValue = parseInt(input.getAttribute('max'));
+                    if (currentValue < maxValue) {
+                        input.value = currentValue + 1;
+                    }
+                } else if (action === 'decrease') {
+                    if (currentValue > 1) {
+                        input.value = currentValue - 1;
+                    }
+                }
+            });
+        });
+
+        // AJAX添加到购物车
+        const addToCartForm = document.getElementById('addToCartForm');
+        if (addToCartForm) {
+            addToCartForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                
+                fetch(this.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // 显示成功消息
+                        alert('商品已成功添加到购物车！');
+                    } else {
+                        // 显示错误消息
+                        alert(data.message || '添加失败，请重试');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('添加失败，请重试');
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %} 

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            {% include 'users/sidebar.html' %}
+        </div>
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ title }}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.receiver_name.id_for_label }}" class="form-label">收件人姓名</label>
+                                {{ form.receiver_name }}
+                                {% if form.receiver_name.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.receiver_name.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.phone_number.id_for_label }}" class="form-label">联系电话</label>
+                                {{ form.phone_number }}
+                                {% if form.phone_number.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.phone_number.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="{{ form.province.id_for_label }}" class="form-label">省份</label>
+                                {{ form.province }}
+                                {% if form.province.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.province.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label for="{{ form.city.id_for_label }}" class="form-label">城市</label>
+                                {{ form.city }}
+                                {% if form.city.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.city.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label for="{{ form.district.id_for_label }}" class="form-label">区/县</label>
+                                {{ form.district }}
+                                {% if form.district.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.district.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.address_detail.id_for_label }}" class="form-label">详细地址</label>
+                            {{ form.address_detail }}
+                            {% if form.address_detail.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.address_detail.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3 form-check">
+                            {{ form.is_default }}
+                            <label class="form-check-label" for="{{ form.is_default.id_for_label }}">
+                                设为默认地址
+                            </label>
+                        </div>
+                        
+                        <div class="d-flex">
+                            <button type="submit" class="btn btn-primary me-2">保存</button>
+                            <a href="{% url 'users:address_list' %}" class="btn btn-outline-secondary">取消</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- 添加地址选择的JavaScript -->
+<script src="{% static 'js/address.js' %}"></script>
+{% endblock %} 

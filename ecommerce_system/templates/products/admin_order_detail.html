@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}订单详情 - {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- 面包屑导航 -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dashboard:index' %}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'products:admin_order_list' %}">订单管理</a></li>
+            <li class="breadcrumb-item active" aria-current="page">订单 {{ order.order_number }}</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-0">订单详情</h2>
+            <p class="text-muted">订单号: {{ order.order_number }}</p>
+        </div>
+        <div>
+            {% if request.user.is_superuser %}
+            <a href="{% url 'products:admin_delete_order' order_id=order.id %}" class="btn btn-danger">
+                <i class="bi bi-trash"></i> 删除订单
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 订单基本信息 -->
+        <div class="col-md-5">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">订单信息</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">订单状态</dt>
+                        <dd class="col-sm-8">
+                            {% if order.status == 'pending' %}
+                                <span class="badge bg-warning">{{ order.get_status_display }}</span>
+                            {% elif order.status == 'processing' %}
+                                <span class="badge bg-info">{{ order.get_status_display }}</span>
+                            {% elif order.status == 'shipped' %}
+                                <span class="badge bg-primary">{{ order.get_status_display }}</span>
+                            {% elif order.status == 'delivered' %}
+                                <span class="badge bg-success">{{ order.get_status_display }}</span>
+                            {% elif order.status == 'cancelled' %}
+                                <span class="badge bg-danger">{{ order.get_status_display }}</span>
+                            {% endif %}
+                        </dd>
+
+                        <dt class="col-sm-4">创建时间</dt>
+                        <dd class="col-sm-8">{{ order.created_at|date:"Y-m-d H:i:s" }}</dd>
+
+                        <dt class="col-sm-4">最后更新</dt>
+                        <dd class="col-sm-8">{{ order.updated_at|date:"Y-m-d H:i:s" }}</dd>
+
+                        <dt class="col-sm-4">订单金额</dt>
+                        <dd class="col-sm-8">¥{{ order.total_amount }}</dd>
+
+                        <dt class="col-sm-4">商品数量</dt>
+                        <dd class="col-sm-8">{{ order.total_items }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">客户信息</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">用户名</dt>
+                        <dd class="col-sm-8">{{ order.user.username }}</dd>
+
+                        <dt class="col-sm-4">邮箱</dt>
+                        <dd class="col-sm-8">{{ order.user.email }}</dd>
+
+                        <dt class="col-sm-4">注册时间</dt>
+                        <dd class="col-sm-8">{{ order.user.date_joined|date:"Y-m-d" }}</dd>
+
+                        <dt class="col-sm-4">电话</dt>
+                        <dd class="col-sm-8">{{ order.contact_phone }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">配送地址</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">{{ order.shipping_address }}</p>
+                </div>
+            </div>
+
+            {% if order.notes %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">订单备注</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">{{ order.notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 更新订单状态 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">更新订单状态</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="status" class="form-label">状态</label>
+                            <select class="form-select" id="status" name="status">
+                                {% for status_code, status_name in status_choices %}
+                                    <option value="{{ status_code }}" {% if order.status == status_code %}selected{% endif %}>{{ status_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">更新状态</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 订单商品列表 -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">订单商品</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>商品</th>
+                                    <th>单价</th>
+                                    <th>数量</th>
+                                    <th class="text-end">小计</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="rounded me-3 bg-light d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                                <i class="bi bi-image text-muted"></i>
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <div>{{ item.product.name }}</div>
+                                                <small class="text-muted">分类: {{ item.product.category.name }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>¥{{ item.price }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td class="text-end">¥{{ item.total_price }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-group-divider">
+                                <tr>
+                                    <th colspan="3" class="text-end">总计:</th>
+                                    <th class="text-end">¥{{ order.total_amount }}</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

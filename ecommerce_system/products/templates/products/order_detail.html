@@ -1,0 +1,15 @@
+<!-- 支付按钮 -->
+{% if order.status == 'pending' and not payment.is_paid %}
+<div class="mt-4">
+    <a href="{% url 'payments:create_payment' order.id %}" 
+       class="btn btn-primary btn-lg w-100">
+        <i class="bi bi-credit-card me-2"></i>立即支付
+    </a>
+</div>
+{% elif payment.status == 'success' %}
+<div class="mt-4">
+    <button class="btn btn-success btn-lg w-100" disabled>
+        <i class="bi bi-check-circle me-2"></i>已完成支付
+    </button>
+</div>
+{% endif %} 

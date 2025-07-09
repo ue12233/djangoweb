@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}智能推荐系统 - 电商系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="my-4">智能推荐系统</h1>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">系统概况</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="border p-3 text-center">
+                                <h3>协同过滤</h3>
+                                <p>基于用户行为相似性推荐</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-success" style="width: 75%">75%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border p-3 text-center">
+                                <h3>基于内容</h3>
+                                <p>基于商品特征相似性推荐</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-info" style="width: 60%">60%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border p-3 text-center">
+                                <h3>混合推荐</h3>
+                                <p>结合多种算法的混合推荐</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-primary" style="width: 85%">85%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0">为您推荐</h5>
+                </div>
+                <div class="card-body">
+                    {% if user_recommendations %}
+                    <div class="row">
+                        {% for recommendation in user_recommendations %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card h-100">
+                                {% if recommendation.product.image %}
+                                <img src="{{ recommendation.product.image.url }}" class="card-img-top" alt="{{ recommendation.product.name }}" style="height: 150px; object-fit: cover;">
+                                {% else %}
+                                <div class="bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                                    <i class="bi bi-image text-muted" style="font-size: 2rem;"></i>
+                                </div>
+                                {% endif %}
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ recommendation.product.name }}</h6>
+                                    <p class="card-text">
+                                        <small class="text-muted">{{ recommendation.reason }}</small>
+                                    </p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="text-primary">¥{{ recommendation.product.price }}</span>
+                                        <span class="badge bg-info">推荐度: {{ recommendation.score|floatformat:2 }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        暂无个性化推荐，继续浏览商品以获得更准确的推荐。
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="card-title mb-0">热门商品</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for item in popular_products %}
+                        <a href="{% url 'products:product_detail' item.product.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            {{ item.product.name }}
+                            <span class="badge bg-primary rounded-pill">热度: {{ item.score|floatformat:0 }}</span>
+                        </a>
+                        {% empty %}
+                        <div class="list-group-item">暂无热门商品数据</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0">推荐系统介绍</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6><i class="bi bi-stars me-2"></i>智能推荐引擎</h6>
+                        <p>基于机器学习算法，智能分析用户行为，提供个性化商品推荐，提升用户购物体验。</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6><i class="bi bi-graph-up me-2"></i>用户行为分析</h6>
+                        <p>系统收集用户浏览、搜索、购买等行为数据，构建精准用户画像，洞察用户兴趣与偏好。</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6><i class="bi bi-lightning me-2"></i>实时推荐</h6>
+                        <p>根据用户最新行为，实时更新推荐结果，确保推荐内容的相关性与时效性。</p>
+                    </div>
+                    <div>
+                        <h6><i class="bi bi-gear-wide-connected me-2"></i>多样化算法</h6>
+                        <p>结合协同过滤、基于内容和流行度推荐等多种算法，形成全面的推荐策略。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="card-title mb-0">推荐系统技术架构</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 mb-3">
+                                <h5><i class="bi bi-database me-2"></i>数据层</h5>
+                                <ul class="list-unstyled ps-3">
+                                    <li><i class="bi bi-check2 me-2"></i>用户行为数据收集</li>
+                                    <li><i class="bi bi-check2 me-2"></i>商品特征提取</li>
+                                    <li><i class="bi bi-check2 me-2"></i>用户画像构建</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 mb-3">
+                                <h5><i class="bi bi-cpu me-2"></i>算法层</h5>
+                                <ul class="list-unstyled ps-3">
+                                    <li><i class="bi bi-check2 me-2"></i>协同过滤算法</li>
+                                    <li><i class="bi bi-check2 me-2"></i>内容推荐引擎</li>
+                                    <li><i class="bi bi-check2 me-2"></i>混合推荐策略</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 mb-3">
+                                <h5><i class="bi bi-window me-2"></i>服务层</h5>
+                                <ul class="list-unstyled ps-3">
+                                    <li><i class="bi bi-check2 me-2"></i>推荐API接口</li>
+                                    <li><i class="bi bi-check2 me-2"></i>个性化展示</li>
+                                    <li><i class="bi bi-check2 me-2"></i>实时更新机制</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
