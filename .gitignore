@@ -1,1 +1,20 @@
-.venv
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django
+*.log
+db.sqlite3
+media/
+
+# Secrets & keys - never commit
+*.pem
+*.key
+.env
+ecommerce_system/keys/*
+!ecommerce_system/keys/README.md
+
+# IDE
+.idea/
